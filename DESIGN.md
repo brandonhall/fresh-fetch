@@ -16,7 +16,7 @@ A single skill that fires aggressively whenever a URL appears in the user's mess
 
 ## Non-goals
 
-- Not a screenshot tool (use `marketing-screenshots` skill).
+- Not a screenshot tool — only text/markdown content extraction.
 - Not a persistent cross-session cache (uses WebFetch's existing 15-min session cache only).
 - Not a replacement for action tools — when the user wants to *act on* a URL (push to a git repo, open a PR), the skill steps aside.
 
