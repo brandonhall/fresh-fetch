@@ -2,39 +2,59 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship `fresh-fetch` v1 — a public Claude Code skill that intercepts URL-bearing requests and routes through the best available fetcher, refusing to guess from stale training data.
+**Goal:** Ship `fresh-fetch` v1 — a public Claude Code plugin that intercepts URL-bearing requests and routes through the best available fetcher, refusing to guess from stale training data.
 
-**Architecture:** Single `SKILL.md` file. No code, no scripts. Claude reads the markdown decision tree and runs the procedure. Installed by cloning the repo into `~/.claude/skills/fresh-fetch/` (or symlinking).
+**Architecture:** Packaged as a [Claude Code plugin](https://code.claude.com/docs/en/plugins). The repo is also its own [single-plugin marketplace](https://code.claude.com/docs/en/plugin-marketplaces), so users install it directly from GitHub with two slash commands — no manual file copying. No executable code; the skill is a single SKILL.md with a decision tree Claude follows at runtime.
 
-**Tech Stack:** Markdown only. Skill consumes Claude's existing `WebFetch`, MCP tool discovery, and `Bash` capabilities at runtime.
+**Tech Stack:** Markdown + JSON manifests. Skill consumes Claude's existing `WebFetch`, MCP tool discovery, and `Bash` capabilities at runtime.
 
-**Adaptation note:** A skill is content, not code. Test-first patterns don't apply. The "verification" for each task is reading the result back, and the end-to-end "test" (Task 3) is installing the skill locally and pasting sample URLs into a fresh Claude session to see if the procedure works.
+**Adaptation note:** A skill is content, not code. Test-first patterns don't apply. The "verification" for each task is reading the result back, and the end-to-end "test" (Task 4) is installing the plugin locally with `--plugin-dir` and pasting sample URLs into a fresh Claude session to see if the procedure works.
 
 ---
 
 ## File Structure
 
 ```
-/Users/brandonhall/Code/fresh-fetch/
-├── .gitignore        # macOS junk + IDE config
-├── LICENSE           # MIT
-├── SKILL.md          # the skill — frontmatter + decision tree + refusal flow + edge cases
-├── README.md         # public-facing: what it does, how to install, examples
-├── DESIGN.md         # already exists — design rationale
-└── PLAN.md           # this file — can stay in repo or be moved to a /docs dir later
+/Users/brandonhall/Code/fresh-fetch/        # repo root = marketplace root
+├── .claude-plugin/
+│   └── marketplace.json                    # marketplace catalog (lists the one plugin)
+├── plugins/
+│   └── fresh-fetch/                        # the plugin itself
+│       ├── .claude-plugin/
+│       │   └── plugin.json                 # plugin manifest
+│       └── skills/
+│           └── fetch/
+│               └── SKILL.md                # the skill — decision tree + refusal + edge cases
+├── .gitignore
+├── LICENSE                                 # MIT
+├── README.md                               # public-facing: what it does, how to install
+├── DESIGN.md                               # already exists — design rationale
+└── PLAN.md                                 # this file
 ```
 
-`DESIGN.md` and `PLAN.md` are kept in-repo for transparency — future contributors can see the why and how. If they get noisy later, move them under `docs/`.
+`DESIGN.md` and `PLAN.md` stay in-repo for transparency. Contributors see why and how. Move to `docs/` later if it gets noisy.
 
 ---
 
-## Task 1: Repository scaffolding
+## Task 1: Restructure scaffolding for plugin layout
+
+Build out the plugin/marketplace directory tree and add the bare files Git needs.
 
 **Files:**
 - Create: `/Users/brandonhall/Code/fresh-fetch/.gitignore`
 - Create: `/Users/brandonhall/Code/fresh-fetch/LICENSE`
+- Create: `/Users/brandonhall/Code/fresh-fetch/.claude-plugin/marketplace.json`
+- Create: `/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/.claude-plugin/plugin.json`
 
-- [ ] **Step 1: Write `.gitignore`**
+- [ ] **Step 1: Make directories**
+
+```bash
+mkdir -p /Users/brandonhall/Code/fresh-fetch/.claude-plugin
+mkdir -p /Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/.claude-plugin
+mkdir -p /Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/skills/fetch
+```
+
+- [ ] **Step 2: Write `.gitignore`**
 
 Path: `/Users/brandonhall/Code/fresh-fetch/.gitignore`
 
@@ -51,7 +71,7 @@ Path: `/Users/brandonhall/Code/fresh-fetch/.gitignore`
 .claude/
 ```
 
-- [ ] **Step 2: Write `LICENSE` (MIT)**
+- [ ] **Step 3: Write `LICENSE` (MIT)**
 
 Path: `/Users/brandonhall/Code/fresh-fetch/LICENSE`
 
@@ -79,36 +99,99 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-- [ ] **Step 3: Verify files exist**
+- [ ] **Step 4: Write the marketplace catalog**
 
-Run: `ls -la /Users/brandonhall/Code/fresh-fetch/`
-Expected: `.gitignore` and `LICENSE` visible, plus existing `DESIGN.md`, `PLAN.md`, `.git/`.
+Path: `/Users/brandonhall/Code/fresh-fetch/.claude-plugin/marketplace.json`
 
-- [ ] **Step 4: Commit**
+```json
+{
+  "name": "fresh-fetch",
+  "owner": {
+    "name": "Brandon Hall",
+    "email": "brandoncurtishall@gmail.com"
+  },
+  "description": "Single-plugin marketplace for fresh-fetch.",
+  "plugins": [
+    {
+      "name": "fresh-fetch",
+      "source": "./plugins/fresh-fetch",
+      "description": "Stops Claude from answering web-content questions with stale training data. Routes through specialized MCPs → WebFetch → Chrome MCP → Playwright, with refuse-and-install fallback.",
+      "homepage": "https://github.com/brandonhall/fresh-fetch",
+      "repository": "https://github.com/brandonhall/fresh-fetch",
+      "license": "MIT",
+      "keywords": ["web", "fetch", "freshness", "url", "skill", "anti-hallucination"],
+      "category": "developer-tools"
+    }
+  ]
+}
+```
+
+- [ ] **Step 5: Write the plugin manifest**
+
+Path: `/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/.claude-plugin/plugin.json`
+
+```json
+{
+  "name": "fresh-fetch",
+  "description": "Stops Claude from answering web-content questions with stale training data. Routes through specialized MCPs → WebFetch → Chrome MCP → Playwright, with refuse-and-install fallback.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Brandon Hall",
+    "email": "brandoncurtishall@gmail.com"
+  },
+  "homepage": "https://github.com/brandonhall/fresh-fetch",
+  "repository": "https://github.com/brandonhall/fresh-fetch",
+  "license": "MIT",
+  "keywords": ["web", "fetch", "freshness", "url", "skill", "anti-hallucination"]
+}
+```
+
+- [ ] **Step 6: Verify the tree**
+
+Run:
+```bash
+find /Users/brandonhall/Code/fresh-fetch -not -path '*/\.git*' -not -name PLAN.md -not -name DESIGN.md | sort
+```
+
+Expected output (order may vary slightly):
+```
+/Users/brandonhall/Code/fresh-fetch
+/Users/brandonhall/Code/fresh-fetch/.claude-plugin
+/Users/brandonhall/Code/fresh-fetch/.claude-plugin/marketplace.json
+/Users/brandonhall/Code/fresh-fetch/.gitignore
+/Users/brandonhall/Code/fresh-fetch/LICENSE
+/Users/brandonhall/Code/fresh-fetch/plugins
+/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch
+/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/.claude-plugin
+/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/.claude-plugin/plugin.json
+/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/skills
+/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/skills/fetch
+```
+
+- [ ] **Step 7: Commit**
 
 ```bash
 cd /Users/brandonhall/Code/fresh-fetch
-git add .gitignore LICENSE
-git commit -m "Add MIT license and gitignore"
+git add .gitignore LICENSE .claude-plugin plugins
+git commit -m "Add plugin and marketplace scaffolding"
 ```
 
 ---
 
 ## Task 2: Write SKILL.md
 
-The full skill in one focused file. Sections are written in the order Claude will read them, so the trigger fires early and the procedure is unambiguous.
+The full skill in one focused file at the plugin's expected location.
 
 **Files:**
-- Create: `/Users/brandonhall/Code/fresh-fetch/SKILL.md`
+- Create: `/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/skills/fetch/SKILL.md`
 
 - [ ] **Step 1: Write SKILL.md with this exact content**
 
-Path: `/Users/brandonhall/Code/fresh-fetch/SKILL.md`
+Path: `/Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/skills/fetch/SKILL.md`
 
 ````markdown
 ---
-name: fresh-fetch
-description: Use whenever the user's message contains a URL, OR the user asks about content, docs, APIs, libraries, prices, dates, versions, or behavior that lives on the public web. Prevents stale-training-data answers by routing through specialized MCPs → WebFetch → Chrome MCP → Playwright, with a refusal-with-install-help fallback if no fetcher is available. Skip only when the URL is clearly incidental — the user is sharing a link for me to act on via another tool (gh CLI, linear MCP, etc.) rather than asking about its content.
+description: Use whenever the user's message contains a URL, OR the user asks about content, docs, APIs, libraries, prices, dates, versions, or behavior that lives on the public web. Prevents stale-training-data answers by routing through specialized MCPs → WebFetch → Chrome MCP → Playwright, with a refusal-with-install-help fallback if no fetcher is available. Skip only when the URL is clearly incidental — the user is sharing a link to act on via another tool (gh CLI, linear MCP, etc.) rather than asking about its content.
 ---
 
 # fresh-fetch
@@ -266,48 +349,74 @@ The status line is required even when the fetch is trivial. It's how the user kn
 
 - [ ] **Step 2: Verify the file**
 
-Run: `wc -l /Users/brandonhall/Code/fresh-fetch/SKILL.md` (expect ~150 lines)
-Run: `head -5 /Users/brandonhall/Code/fresh-fetch/SKILL.md` (expect frontmatter: `---` then `name: fresh-fetch`)
+Run: `wc -l /Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/skills/fetch/SKILL.md`
+Expected: ~150 lines.
+
+Run: `head -3 /Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch/skills/fetch/SKILL.md`
+Expected: `---` then a `description:` line then `---`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
 cd /Users/brandonhall/Code/fresh-fetch
-git add SKILL.md
+git add plugins/fresh-fetch/skills/fetch/SKILL.md
 git commit -m "Add SKILL.md with full fetch procedure"
 ```
 
 ---
 
-## Task 3: Install locally and smoke-test
+## Task 3: Local plugin validation
 
-The "test" for a markdown skill is end-to-end behavior. Symlink the repo into `~/.claude/skills/`, start a fresh Claude session, and paste a sample URL. Confirm the skill triggers and the procedure works.
+Validate the plugin and marketplace structure with Claude Code's built-in tooling.
 
-**Files:**
-- Create: symlink `/Users/brandonhall/.claude/skills/fresh-fetch` → `/Users/brandonhall/Code/fresh-fetch`
-
-- [ ] **Step 1: Symlink the skill into the runtime location**
+- [ ] **Step 1: Validate the plugin manifest with the CLI**
 
 ```bash
-ln -s /Users/brandonhall/Code/fresh-fetch /Users/brandonhall/.claude/skills/fresh-fetch
-ls -la /Users/brandonhall/.claude/skills/fresh-fetch
+cd /Users/brandonhall/Code/fresh-fetch
+claude plugin validate ./plugins/fresh-fetch 2>&1 | tail -20
 ```
 
-Expected: `lrwxr-xr-x ... fresh-fetch -> /Users/brandonhall/Code/fresh-fetch`
+Expected: validation passes. If it complains about missing required fields, fix the plugin.json and re-run.
+
+If `claude plugin validate` isn't available on this Claude Code version, skip — proceed to step 2.
+
+- [ ] **Step 2: Validate the marketplace catalog**
+
+```bash
+cd /Users/brandonhall/Code/fresh-fetch
+claude plugin marketplace validate . 2>&1 | tail -20
+```
+
+(Or whatever the equivalent subcommand turns out to be — `claude plugin --help` will list valid subcommands.)
+
+If unavailable, skip — local-dir loading in step 3 will surface most structural issues.
+
+---
+
+## Task 4: Install locally with --plugin-dir and smoke-test
+
+End-to-end test. Load the plugin via `--plugin-dir` (no marketplace needed), then paste sample URLs into a fresh Claude session.
+
+- [ ] **Step 1: Start Claude Code with the local plugin loaded**
+
+```bash
+cd ~  # somewhere unrelated, not the plugin repo itself
+claude --plugin-dir /Users/brandonhall/Code/fresh-fetch/plugins/fresh-fetch
+```
+
+Expected: Claude starts. `/help` should show `/fresh-fetch:fetch` listed under the `fresh-fetch` plugin namespace.
 
 - [ ] **Step 2: Confirm the skill is discoverable**
 
-Open a fresh Claude Code session in any directory and check that `fresh-fetch` appears in the available-skills list (system reminder at session start, or `/skills`).
-
-Expected: a line like `- fresh-fetch: Use whenever the user's message contains a URL…`
+In the running session, type `/` and look for `fresh-fetch:fetch` in the list. Also check that the description appears in the available-skills system reminder when the session starts.
 
 - [ ] **Step 3: Smoke test — happy path (WebFetch)**
 
-In the fresh session, paste:
+In the running session, paste:
 > What does this page say about React server components? https://react.dev/reference/rsc/server-components
 
 Expected behavior:
-- Claude invokes the `fresh-fetch` skill (announces it)
+- Claude announces the `fresh-fetch:fetch` skill
 - Status line: `[fresh-fetch] react.dev/reference/rsc/server-components — source: WebFetch (fresh, …s)`
 - Answer drawn from fetched content, not training data
 
@@ -331,7 +440,7 @@ Expected:
 
 - [ ] **Step 6: Smoke test — refusal flow**
 
-Pick a URL that WebFetch will fail on and where Chrome MCP and Playwright aren't installed. (If both are installed on the machine, temporarily un-symlink or rename one to simulate absence.)
+Pick a URL that WebFetch will fail on and where Chrome MCP and Playwright aren't installed. (If both are installed on the machine, temporarily un-symlink/rename Playwright to simulate absence.)
 
 Expected:
 - Status line shows each fetcher's failure reason
@@ -339,19 +448,19 @@ Expected:
 
 - [ ] **Step 7: Iterate**
 
-If any smoke test fails (skill didn't trigger, used wrong tool, formatted status line differently, didn't refuse when it should have), edit `SKILL.md` in place. Re-run the failed smoke test. Commit each iteration.
+If any smoke test fails, edit `plugins/fresh-fetch/skills/fetch/SKILL.md` in place. Run `/reload-plugins` in the running Claude session (or restart) to pick up changes. Re-run the failed smoke test. Commit each iteration.
 
 ```bash
 cd /Users/brandonhall/Code/fresh-fetch
-git add SKILL.md
+git add plugins/fresh-fetch/skills/fetch/SKILL.md
 git commit -m "Fix: <what was wrong>"
 ```
 
 ---
 
-## Task 4: Write README.md
+## Task 5: Write README.md
 
-End-user facing. What it does, how to install, examples. No internal/development notes.
+End-user facing. What it does, how to install, examples. Lead with the one-command install path; mention the manual-clone fallback for users who don't want the plugin system.
 
 **Files:**
 - Create: `/Users/brandonhall/Code/fresh-fetch/README.md`
@@ -363,7 +472,7 @@ Path: `/Users/brandonhall/Code/fresh-fetch/README.md`
 ````markdown
 # fresh-fetch
 
-A Claude Code skill that stops Claude from answering web-content questions with stale training data.
+A Claude Code plugin that stops Claude from answering web-content questions with stale training data.
 
 Whenever a URL appears in your message — or you ask about content/docs/APIs/prices/versions that live on the web — `fresh-fetch` routes through the best available fetcher (specialized MCP → WebFetch → Chrome MCP → Playwright) and refuses to guess when no fetcher works.
 
@@ -379,19 +488,28 @@ Out of the box, Claude often answers URL-bearing questions from training data. T
 
 ## Install
 
-```bash
-git clone https://github.com/brandoncurtishall/fresh-fetch ~/.claude/skills/fresh-fetch
+In Claude Code:
+
+```text
+/plugin marketplace add brandonhall/fresh-fetch
+/plugin install fresh-fetch@fresh-fetch
 ```
 
-That's it. Open a new Claude Code session and `fresh-fetch` will be available.
+Then open a new session — `fresh-fetch` will trigger automatically on URL-bearing requests.
 
-### Optional: keep it elsewhere and symlink
+If `/plugin` isn't available, [update Claude Code](https://code.claude.com/docs/en/troubleshooting) to the latest version.
 
-If you'd rather keep the repo under your usual code directory:
+### Updating
 
-```bash
-git clone https://github.com/brandoncurtishall/fresh-fetch ~/Code/fresh-fetch
-ln -s ~/Code/fresh-fetch ~/.claude/skills/fresh-fetch
+```text
+/plugin marketplace update fresh-fetch
+```
+
+### Uninstalling
+
+```text
+/plugin uninstall fresh-fetch@fresh-fetch
+/plugin marketplace remove fresh-fetch
 ```
 
 ## What it does
@@ -456,25 +574,27 @@ git commit -m "Add README with install instructions and overview"
 
 ---
 
-## Task 5: Publish to GitHub
+## Task 6: Publish to GitHub
 
-Final task — push to the user's personal github. This is a risky/irreversible action (creates a public repo), so confirm before running.
+Push to the user's personal github. Creating a public repo is a hard-to-reverse action — confirm before running.
 
-- [ ] **Step 1: Confirm repo name and visibility**
+- [ ] **Step 1: Confirm repo settings with the user**
 
-Ask the user:
-- Repo name? (default: `fresh-fetch`)
-- Visibility? (default: public)
-- Description? (default: "A Claude Code skill that stops Claude from answering web-content questions with stale training data.")
+Ask:
+- Repo name: `fresh-fetch` (default)
+- Visibility: public (default — this is the whole point)
+- Description: "Claude Code plugin that stops Claude from answering web-content questions with stale training data." (default)
 
-- [ ] **Step 2: Create the repo on GitHub**
+If user confirms, proceed.
 
-Use the GitHub MCP (per user's global instructions, prefer MCP over `gh` CLI):
+- [ ] **Step 2: Create the GitHub repo via MCP**
+
+Use `mcp__github__create_repository` (per user's CLAUDE.md preference for GitHub MCP over `gh` CLI):
 
 ```
 mcp__github__create_repository(
   name="fresh-fetch",
-  description="A Claude Code skill that stops Claude from answering web-content questions with stale training data.",
+  description="Claude Code plugin that stops Claude from answering web-content questions with stale training data.",
   private=false,
   auto_init=false
 )
@@ -484,17 +604,48 @@ mcp__github__create_repository(
 
 ```bash
 cd /Users/brandonhall/Code/fresh-fetch
-git remote add origin git@github.com:brandoncurtishall/fresh-fetch.git
+git remote add origin git@github.com:brandonhall/fresh-fetch.git
 git push -u origin main
 ```
 
-(Substitute the actual GitHub username from the user's profile — check via `mcp__github__get_me` before pushing.)
+(GitHub username already confirmed as `brandonhall` via `mcp__github__get_me` during planning.)
 
-- [ ] **Step 4: Verify the install URL in README**
+- [ ] **Step 4: Verify the install path works end-to-end**
 
-After pushing, the README's clone URL (`https://github.com/brandoncurtishall/fresh-fetch`) should resolve. Open it in a browser (or `curl -sI` the URL) to confirm.
+In a new shell:
 
-If the actual GitHub username differs from `brandoncurtishall`, update README.md, commit, and push again.
+```bash
+# Quit the local --plugin-dir session if it's still running.
+
+# Start fresh
+claude
+```
+
+Then in Claude:
+```
+/plugin marketplace add brandonhall/fresh-fetch
+/plugin install fresh-fetch@fresh-fetch
+```
+
+Expected: marketplace adds, plugin installs, no errors. `/help` shows `/fresh-fetch:fetch`.
+
+Then paste a sample URL and confirm the procedure runs (same as Task 4 Step 3 — happy path WebFetch).
+
+- [ ] **Step 5: Open the repo in a browser to verify rendering**
+
+Open `https://github.com/brandonhall/fresh-fetch` and check:
+- README renders cleanly
+- LICENSE is detected by GitHub
+- Code tree shows expected structure
+
+If README has rendering issues (broken links, mangled tables), fix and push again.
+
+---
+
+## Optional follow-up (not v1)
+
+- Submit to the `claude-community` marketplace via [claude.ai/settings/plugins/submit](https://claude.ai/settings/plugins/submit) for one-step install via `/plugin install fresh-fetch@claude-community`. Requires the plugin to pass `claude plugin validate` and Anthropic's review.
+- Pin version explicitly in `plugin.json` (currently `0.1.0`) and bump on each release. Without explicit version bumps, every commit becomes a new version.
 
 ---
 
@@ -502,7 +653,9 @@ If the actual GitHub username differs from `brandoncurtishall`, update README.md
 
 Already done inline:
 - ✅ Every spec section maps to a task: trigger → Task 2 frontmatter; decision tree → Task 2 procedure; freshness reporting → Task 2 status line section; refusal flow → Task 2 step 6; edge cases → Task 2 edge cases table; non-goals → Task 2 "What this skill is not" section
+- ✅ Plugin packaging requirements covered in Task 1 (marketplace.json + plugin.json)
 - ✅ No placeholders / TBDs
-- ✅ Exact file paths
+- ✅ Exact file paths everywhere
 - ✅ Concrete commands with expected output
-- ✅ Adapted TDD pattern honestly — manual smoke tests in Task 3 instead of fake unit tests for markdown content
+- ✅ Adapted TDD pattern honestly — manual smoke tests in Task 4 instead of fake unit tests for markdown content
+- ✅ GitHub username verified as `brandonhall` (not guessed)

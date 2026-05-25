@@ -20,13 +20,23 @@ A single skill that fires aggressively whenever a URL appears in the user's mess
 - Not a persistent cross-session cache (uses WebFetch's existing 15-min session cache only).
 - Not a replacement for action tools — when the user wants to *act on* a URL (push to a git repo, open a PR), the skill steps aside.
 
-## Skill metadata
+## Packaging
 
-- **Name:** `fresh-fetch`
-- **Location:** `~/.claude/skills/fresh-fetch/SKILL.md`
-- **Description (trigger):**
+This is distributed as a [Claude Code plugin](https://code.claude.com/docs/en/plugins). The repo is also its own [single-plugin marketplace](https://code.claude.com/docs/en/plugin-marketplaces) so users can install it directly from GitHub without going through Anthropic's community marketplace.
 
-  > Use **whenever** the user's message contains a URL, OR the user asks about content, docs, APIs, libraries, prices, dates, versions, or behavior that lives on the public web. Prevents stale-training-data answers by routing through specialized MCPs → WebFetch → Chrome MCP → Playwright, with a refusal-with-install-help fallback if no fetcher is available. Skip only when the URL is clearly incidental — the user is sharing a link for me to *act on* via another tool (gh CLI, linear MCP, etc.) rather than asking about its content.
+- **Marketplace name:** `fresh-fetch`
+- **Plugin name:** `fresh-fetch`
+- **Skill name (within plugin):** `fetch`
+- **Manual invocation (rare — usually model-invoked):** `/fresh-fetch:fetch`
+- **Install commands users run:**
+  ```
+  /plugin marketplace add brandonhall/fresh-fetch
+  /plugin install fresh-fetch@fresh-fetch
+  ```
+
+## Skill description (the trigger)
+
+> Use **whenever** the user's message contains a URL, OR the user asks about content, docs, APIs, libraries, prices, dates, versions, or behavior that lives on the public web. Prevents stale-training-data answers by routing through specialized MCPs → WebFetch → Chrome MCP → Playwright, with a refusal-with-install-help fallback if no fetcher is available. Skip only when the URL is clearly incidental — the user is sharing a link for me to *act on* via another tool (gh CLI, linear MCP, etc.) rather than asking about its content.
 
 ## Decision tree
 
