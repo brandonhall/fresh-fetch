@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Local-only Claude session leftovers (in case anyone runs Claude inside this repo)
+.claude/

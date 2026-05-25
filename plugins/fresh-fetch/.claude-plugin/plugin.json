@@ -1,0 +1,13 @@
+{
+  "name": "fresh-fetch",
+  "description": "Stops Claude from answering web-content questions with stale training data. Routes through specialized MCPs → WebFetch → Chrome MCP → Playwright, with refuse-and-install fallback.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Brandon Hall",
+    "email": "brandoncurtishall@gmail.com"
+  },
+  "homepage": "https://github.com/brandonhall/fresh-fetch",
+  "repository": "https://github.com/brandonhall/fresh-fetch",
+  "license": "MIT",
+  "keywords": ["web", "fetch", "freshness", "url", "skill", "anti-hallucination"]
+}

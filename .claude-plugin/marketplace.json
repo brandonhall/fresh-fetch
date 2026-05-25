@@ -1,0 +1,20 @@
+{
+  "name": "fresh-fetch",
+  "owner": {
+    "name": "Brandon Hall",
+    "email": "brandoncurtishall@gmail.com"
+  },
+  "description": "Single-plugin marketplace for fresh-fetch.",
+  "plugins": [
+    {
+      "name": "fresh-fetch",
+      "source": "./plugins/fresh-fetch",
+      "description": "Stops Claude from answering web-content questions with stale training data. Routes through specialized MCPs → WebFetch → Chrome MCP → Playwright, with refuse-and-install fallback.",
+      "homepage": "https://github.com/brandonhall/fresh-fetch",
+      "repository": "https://github.com/brandonhall/fresh-fetch",
+      "license": "MIT",
+      "keywords": ["web", "fetch", "freshness", "url", "skill", "anti-hallucination"],
+      "category": "developer-tools"
+    }
+  ]
+}
